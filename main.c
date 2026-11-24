@@ -52,7 +52,7 @@ int data_save(const char *file, struct student *data, int count)
 {
 	int err = 0;
 
-	int fd = open(file, O_CREAT | O_TRUNC | O_RDWR, 000666 );
+	int fd = open(file, O_APPEND | O_CREAT | O_RDWR, 000666 );
 	if (fd < 0) {
 		printf("error opening data file (%s): %i (%s)\n",
 				file, errno, strerror(errno));
