@@ -76,7 +76,7 @@ exit:
 	return err;
 }
 
-int data_read(const char *file, struct student *data)
+int data_read(const char *file, struct student **data)
 {
 	int err = 0;
 	struct student *tmp = NULL;
@@ -91,8 +91,8 @@ int data_read(const char *file, struct student *data)
 		goto exit;
 	}
 
-	data = (struct student *)malloc(sbytes);
-	if (!data) {
+	*data = (struct student *)malloc(sbytes);
+	if (!*data) {
 		printf("error: failed to allocate %d bytes\n", sbytes);
 		err = -1;
 		goto exit;
@@ -102,7 +102,7 @@ int data_read(const char *file, struct student *data)
 	ssize_t total_bytes = 0;
 
 	while (bytes > 0) {
-		bytes = read(fd, data, sbytes);
+		bytes = read(fd, *data + read_count, sbytes);
 		if (bytes == -1) {
 			printf("error: reading %s failed with: %d (%s)\n",
 					file, errno, strerror(errno));
@@ -123,14 +123,14 @@ int data_read(const char *file, struct student *data)
 		read_count++;
 		total_bytes += bytes;
 
-		tmp = (struct student *)realloc(data, sbytes * (read_count + 1));
+		tmp = (struct student *)realloc(*data, sbytes * (read_count + 1));
 		if (!tmp) {
 			printf("error: failed to allocate %d bytes\n",
 					sbytes * (read_count + 1));
 			err = -1;
 			goto exit;
 		}
-		data = tmp;
+		*data = tmp;
 	}
 
 	printf("read %ld bytes from %s\n", total_bytes, file);
@@ -149,25 +149,46 @@ int main()
 	int count = 0;
 	char *file = "data.bin";
 	struct student *s = NULL;
-
-	printf("Please give a number of students you want to enter > ");
-	scanf("%d", &count);
-
-	s = (struct student *)malloc(sizeof(struct student) * count);
-	if (!s) {
-		printf("memory allocation failed!\n");
-		return -1;
-	}
-
-	data_input(s, count);
-	data_show(s, count);
-
-	err = data_save(file, s, count);
-
 	struct student *data = NULL;
-	int read_count = 0;
-	read_count = data_read(file, data);
-	printf("read %d student records from %s\n", read_count, file);
+
+	int action = 0;
+	printf("What do you want to do:\n"
+		"  enter new student data (1)\n"
+		"  read saved records (2)\n"
+		"> ");
+	scanf("%d", &action);
+
+	switch (action) {
+	case 1:
+		printf("Please give a number of students you want to enter > ");
+		scanf("%d", &count);
+
+		s = (struct student *)malloc(sizeof(struct student) * count);
+		if (!s) {
+			printf("memory allocation failed!\n");
+			return -1;
+		}
+
+		data_input(s, count);
+		data_show(s, count);
+
+		printf("press 1 if you want to save to file > ");
+		scanf("%d", &action);
+		if (action == 1)
+			err = data_save(file, s, count);
+
+		break;
+	case 2:
+		int read_count = 0;
+		read_count = data_read(file, &data);
+		printf("read %d student records from %s\n", read_count, file);
+
+		data_show(data, read_count);
+
+		break;
+	default:
+		printf("unknown action chosen!\n");
+	}
 
 exit:
 	free(s);
