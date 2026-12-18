@@ -13,6 +13,7 @@ void data_input(struct student *data, int count)
 
 	while(count-- > 0) {
 		printf("Enter student data (%d) > ", idx);
+		fflush(stdout);
 		scanf("%20s %20s %d %10s",
 			(data + idx)->name,
 			(data + idx)->last_name,
